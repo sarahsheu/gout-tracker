@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GoutTracker">
+<meta name="theme-color" content="#3b82f6">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Dave's Gout Tracker — Purine & Flare Management</title>
+<script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f8fafc; --surface: #ffffff; --border: #e2e8f0; --text: #1e293b;
+  --text-secondary: #64748b; --green: #22c55e; --green-bg: #f0fdf4;
+  --yellow: #eab308; --yellow-bg: #fefce8; --red: #ef4444; --red-bg: #fef2f2;
+  --blue: #3b82f6; --blue-bg: #eff6ff; --purple: #8b5cf6; --purple-bg: #f5f3ff;
+  --orange: #f97316; --orange-bg: #fff7ed;
+  --radius: 12px; --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+}
+body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+.app { max-width: 1200px; margin: 0 auto; padding: 16px; }
+/* Nav */
+.nav { display: flex; gap: 4px; background: var(--surface); border-radius: var(--radius); padding: 4px; box-shadow: var(--shadow); margin-bottom: 16px; overflow-x: auto; flex-wrap: wrap; }
+.nav button { padding: 8px 16px; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; transition: all 0.15s; }
+.nav button:hover { background: var(--bg); color: var(--text); }
+.nav button.active { background: var(--blue); color: white; }
+/* Cards */
+.card { background: var(--surface); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.card h2 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+.card h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+/* Inputs */
+input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; background: var(--surface); color: var(--text); transition: border-color 0.15s; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+textarea { resize: vertical; min-height: 60px; }
+label { font-size: 13px; font-weight: 500; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+/* Buttons */
+.btn { padding: 10px 18px; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--blue); color: white; }
+.btn-primary:hover { background: #2563eb; }
+.btn-green { background: var(--green); color: white; }
+.btn-red { background: var(--red); color: white; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-outline:hover { background: var(--bg); }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.btn-xs { padding: 4px 8px; font-size: 12px; }
+/* Badge */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.badge-green { background: var(--green-bg); color: #166534; }
+.badge-yellow { background: var(--yellow-bg); color: #854d0e; }
+.badge-red { background: var(--red-bg); color: #991b1b; }
+.badge-blue { background: var(--blue-bg); color: #1e40af; }
+.badge-purple { background: var(--purple-bg); color: #5b21b6; }
+.badge-orange { background: var(--orange-bg); color: #9a3412; }
+/* Grid */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+@media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+/* Flex */
+.flex { display: flex; } .flex-col { flex-direction: column; }
+.items-center { align-items: center; } .justify-between { justify-content: space-between; }
+.gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .gap-4 { gap: 16px; }
+.flex-wrap { flex-wrap: wrap; }
+/* Spacing */
+.mb-1 { margin-bottom: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; }
+.mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; }
+/* Progress bar */
+.progress-bar { height: 12px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 6px; transition: width 0.3s, background 0.3s; }
+/* Table-like list */
+.log-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
+.log-item:last-child { border-bottom: none; }
+.log-list { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+/* Risk indicator */
+.risk-box { text-align: center; padding: 20px; border-radius: var(--radius); }
+.risk-low { background: var(--green-bg); border: 2px solid var(--green); }
+.risk-moderate { background: var(--yellow-bg); border: 2px solid var(--yellow); }
+.risk-high { background: var(--red-bg); border: 2px solid var(--red); }
+.risk-label { font-size: 28px; font-weight: 700; }
+.risk-low .risk-label { color: #166534; }
+.risk-moderate .risk-label { color: #854d0e; }
+.risk-high .risk-label { color: #991b1b; }
+/* Stat */
+.stat { text-align: center; padding: 16px; background: var(--bg); border-radius: 8px; }
+.stat-value { font-size: 24px; font-weight: 700; }
+.stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+/* Search results */
+.search-result { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background 0.1s; }
+.search-result:hover { background: var(--blue-bg); }
+.search-results { border: 1px solid var(--border); border-radius: 8px; max-height: 250px; overflow-y: auto; }
+/* Tip */
+.tip { padding: 12px 16px; background: var(--blue-bg); border-radius: 8px; font-size: 14px; border-left: 3px solid var(--blue); margin-bottom: 8px; }
+.tip-green { background: var(--green-bg); border-left-color: var(--green); }
+.tip-yellow { background: var(--yellow-bg); border-left-color: var(--yellow); }
+.tip-red { background: var(--red-bg); border-left-color: var(--red); }
+.tip-purple { background: var(--purple-bg); border-left-color: var(--purple); }
+/* Fav star */
+.fav-btn { background: none; border: none; cursor: pointer; font-size: 18px; padding: 2px; }
+/* Water drops */
+.water-grid { display: flex; gap: 4px; flex-wrap: wrap; }
+.water-drop { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--blue); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; transition: all 0.15s; }
+.water-drop.filled { background: var(--blue); color: white; }
+.water-drop:not(.filled) { color: var(--blue); }
+/* Checkbox */
+.checkbox-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.checkbox-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--blue); cursor: pointer; }
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+.modal { background: var(--surface); border-radius: var(--radius); padding: 24px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+/* Week chart */
+.week-bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding: 8px 0; }
+.week-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.week-bar { width: 100%; border-radius: 4px 4px 0 0; min-height: 2px; transition: height 0.3s; }
+.week-day-label { font-size: 11px; color: var(--text-secondary); }
+.week-bar-value { font-size: 11px; font-weight: 600; }
+/* Flare marker */
+.flare-marker { width: 8px; height: 8px; background: var(--red); border-radius: 50%; }
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+/* Header */
+.app-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+.app-title { font-size: 24px; font-weight: 700; }
+.date-nav { display: flex; align-items: center; gap: 8px; }
+.date-nav button { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 16px; }
+.date-nav button:hover { background: var(--bg); }
+.date-display { font-size: 15px; font-weight: 500; min-width: 140px; text-align: center; }
+/* Category tabs */
+.cat-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+.cat-tab { padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.cat-tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useMemo, useCallback } = React;
+
+// ============================================================
+// DATA: FOOD DATABASE
+// ============================================================
+// source: 'animal' = meat/seafood (high gout impact), 'plant' = vegetables/legumes/grains/fruits/nuts (low gout impact per research), 'neutral' = dairy/eggs/beverages/condiments
+// typicalServing: typical portion in grams, used for risk weighting
+const FOOD_DB = [
+  // ==================== MEATS (35 items) ====================
+  { id: 'f1', name: 'Chicken Breast', category: 'Meats', purines: 141, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g', note: 'White meat, lower risk cut. Typical serving ~170g (6oz).' },
+  { id: 'f2', name: 'Chicken Thigh', category: 'Meats', purines: 132, risk: 'moderate', source: 'animal', typicalServing: 150, unit: '100g', note: 'Dark meat — slightly higher purine impact than breast.' },
+  { id: 'f3', name: 'Chicken Wings', category: 'Meats', purines: 137, risk: 'moderate', source: 'animal', typicalServing: 200, unit: '100g', note: 'Dark meat. Easy to overeat — 6 wings ≈ 200g. Watch portion size.' },
+  { id: 'f4', name: 'Chicken Drumstick', category: 'Meats', purines: 132, risk: 'moderate', source: 'animal', typicalServing: 150, unit: '100g', note: 'Dark meat — moderate risk. Two drumsticks ≈ 150g.' },
+  { id: 'f5', name: 'Chicken Liver', category: 'Meats', purines: 312, risk: 'high', source: 'animal', typicalServing: 100, unit: '100g', note: 'Organ meat — very high risk. Avoid during active gout management.' },
+  { id: 'f6', name: 'Beef Steak (Sirloin)', category: 'Meats', purines: 120, risk: 'moderate', source: 'animal', typicalServing: 225, unit: '100g', note: 'Typical steak serving is 225g (8oz) = ~270mg purines. Factor portion size.' },
+  { id: 'f7', name: 'Beef Ribeye', category: 'Meats', purines: 125, risk: 'moderate', source: 'animal', typicalServing: 250, unit: '100g', note: 'Rich cut, often served in larger portions (8–10oz). High total purine load.' },
+  { id: 'f8', name: 'Ground Beef', category: 'Meats', purines: 110, risk: 'moderate', source: 'animal', typicalServing: 150, unit: '100g', note: 'Typical burger patty ~150g (5oz).' },
+  { id: 'f9', name: 'Beef Roast', category: 'Meats', purines: 118, risk: 'moderate', source: 'animal', typicalServing: 200, unit: '100g', note: 'Slow-cooked/braised — purines concentrate in cooking liquid. Avoid drinking the broth.' },
+  { id: 'f10', name: 'Beef Liver', category: 'Meats', purines: 554, risk: 'high', source: 'animal', typicalServing: 100, unit: '100g', note: 'Organ meat — extremely high purines. Avoid entirely.' },
+  { id: 'f11', name: 'Beef Jerky', category: 'Meats', purines: 230, risk: 'high', source: 'animal', typicalServing: 56, unit: '100g', note: 'Concentrated purines due to dehydration. Even a small serving (2oz) packs ~129mg.' },
+  { id: 'f12', name: 'Pork Chop', category: 'Meats', purines: 119, risk: 'moderate', source: 'animal', typicalServing: 175, unit: '100g', note: 'Typical bone-in chop ~175g.' },
+  { id: 'f13', name: 'Pork Ribs', category: 'Meats', purines: 132, risk: 'moderate', source: 'animal', typicalServing: 250, unit: '100g', note: 'Slow-cooked — purines leach into cooking liquid. Avoid the braising liquid. Large typical portions.' },
+  { id: 'f14', name: 'Pork Tenderloin', category: 'Meats', purines: 116, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g', note: 'Leaner cut, moderate risk.' },
+  { id: 'f15', name: 'Pulled Pork', category: 'Meats', purines: 120, risk: 'moderate', source: 'animal', typicalServing: 200, unit: '100g', note: 'Slow-cooked — purines concentrate in cooking liquid. Drain well.' },
+  { id: 'f16', name: 'Pork Sausage', category: 'Meats', purines: 110, risk: 'moderate', source: 'animal', typicalServing: 100, unit: '100g', note: 'Processed — may contain organ meat trimmings, raising purine content.' },
+  { id: 'f17', name: 'Bacon', category: 'Meats', purines: 130, risk: 'moderate', source: 'animal', typicalServing: 40, unit: '100g', note: 'Small typical serving (3 strips ≈ 40g) keeps purines manageable.' },
+  { id: 'f18', name: 'Ham', category: 'Meats', purines: 105, risk: 'moderate', source: 'animal', typicalServing: 85, unit: '100g' },
+  { id: 'f19', name: 'Lamb Chop', category: 'Meats', purines: 128, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g' },
+  { id: 'f20', name: 'Lamb Leg', category: 'Meats', purines: 125, risk: 'moderate', source: 'animal', typicalServing: 200, unit: '100g', note: 'Often slow-roasted — purines concentrate in drippings. Skip the gravy/jus.' },
+  { id: 'f21', name: 'Turkey Breast', category: 'Meats', purines: 150, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g', note: 'White meat, but higher purine than chicken breast. Typical serving ~170g.' },
+  { id: 'f22', name: 'Turkey (Ground)', category: 'Meats', purines: 142, risk: 'moderate', source: 'animal', typicalServing: 150, unit: '100g', note: 'Often includes dark meat, raising purine content vs. breast-only.' },
+  { id: 'f23', name: 'Duck', category: 'Meats', purines: 138, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g', note: 'All dark meat — moderate-high purine. Often braised; avoid the cooking liquid.' },
+  { id: 'f24', name: 'Venison Steak', category: 'Meats', purines: 138, risk: 'moderate', source: 'animal', typicalServing: 200, unit: '100g', note: 'Game meat — whole-muscle cut, moderate risk. Compensate with extra water and avoid other high-purine foods today.' },
+  { id: 'f25', name: 'Venison Stew Meat', category: 'Meats', purines: 138, risk: 'moderate', source: 'animal', typicalServing: 200, unit: '100g', note: 'Slow-cooked — purines concentrate in stew broth. Don\'t drink the broth. Compensate with extra water.' },
+  { id: 'f26', name: 'Venison Burger (Ground)', category: 'Meats', purines: 145, risk: 'moderate-high', source: 'animal', typicalServing: 170, unit: '100g', note: 'Ground venison often includes trimmings with higher purine content than whole-muscle cuts. Higher risk than steak.' },
+  { id: 'f27', name: 'Venison Sausage', category: 'Meats', purines: 165, risk: 'high', source: 'animal', typicalServing: 150, unit: '100g', note: 'Highest-risk venison preparation — sausage processing often includes organ meat and scraps. Compensate with extra water.' },
+  { id: 'f28', name: 'Hot Dog', category: 'Meats', purines: 109, risk: 'moderate', source: 'animal', typicalServing: 57, unit: '100g', note: 'Processed — may contain organ meat trimmings.' },
+  { id: 'f29', name: 'Bologna', category: 'Meats', purines: 100, risk: 'moderate', source: 'animal', typicalServing: 56, unit: '100g' },
+  { id: 'f30', name: 'Salami', category: 'Meats', purines: 120, risk: 'moderate', source: 'animal', typicalServing: 56, unit: '100g' },
+  { id: 'f31', name: 'Pepperoni', category: 'Meats', purines: 118, risk: 'moderate', source: 'animal', typicalServing: 28, unit: '100g' },
+  { id: 'f32', name: 'Kidney (Beef)', category: 'Meats', purines: 444, risk: 'high', source: 'animal', typicalServing: 100, unit: '100g', note: 'Organ meat — extremely high purines. Avoid entirely.' },
+  { id: 'f33', name: 'Sweetbreads', category: 'Meats', purines: 825, risk: 'high', source: 'animal', typicalServing: 100, unit: '100g', note: 'Organ meat — the highest purine food. Avoid entirely.' },
+  { id: 'f34', name: 'Bison / Buffalo', category: 'Meats', purines: 135, risk: 'moderate', source: 'animal', typicalServing: 200, unit: '100g' },
+  { id: 'f35', name: 'Veal', category: 'Meats', purines: 140, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g' },
+
+  // ==================== SEAFOOD (22 items) ====================
+  { id: 'f36', name: 'Salmon', category: 'Seafood', purines: 170, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g', note: 'Moderate purine but rich in omega-3. Typical fillet ~170g (6oz).' },
+  { id: 'f37', name: 'Smoked Salmon', category: 'Seafood', purines: 180, risk: 'moderate', source: 'animal', typicalServing: 56, unit: '100g', note: 'Concentrated by curing. Small typical serving (2oz) keeps it manageable.' },
+  { id: 'f38', name: 'Tuna (Fresh)', category: 'Seafood', purines: 157, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g', note: 'Typical tuna steak ~170g (6oz) = ~267mg purines.' },
+  { id: 'f39', name: 'Tuna (Canned)', category: 'Seafood', purines: 142, risk: 'moderate', source: 'animal', typicalServing: 85, unit: '100g', note: 'Drain the liquid — purines leach into packing water/oil.' },
+  { id: 'f40', name: 'Shrimp', category: 'Seafood', purines: 147, risk: 'moderate', source: 'animal', typicalServing: 100, unit: '100g' },
+  { id: 'f41', name: 'Sardines', category: 'Seafood', purines: 345, risk: 'high', source: 'animal', typicalServing: 85, unit: '100g' },
+  { id: 'f42', name: 'Anchovies', category: 'Seafood', purines: 411, risk: 'high', source: 'animal', typicalServing: 20, unit: '100g', note: 'Very high purine per gram, but tiny typical serving (on pizza etc.).' },
+  { id: 'f43', name: 'Mussels', category: 'Seafood', purines: 268, risk: 'high', source: 'animal', typicalServing: 150, unit: '100g' },
+  { id: 'f44', name: 'Scallops', category: 'Seafood', purines: 136, risk: 'moderate', source: 'animal', typicalServing: 100, unit: '100g' },
+  { id: 'f45', name: 'Lobster', category: 'Seafood', purines: 118, risk: 'moderate', source: 'animal', typicalServing: 150, unit: '100g' },
+  { id: 'f46', name: 'Crab', category: 'Seafood', purines: 152, risk: 'moderate', source: 'animal', typicalServing: 100, unit: '100g' },
+  { id: 'f47', name: 'Cod', category: 'Seafood', purines: 109, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g' },
+  { id: 'f48', name: 'Trout', category: 'Seafood', purines: 165, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g' },
+  { id: 'f49', name: 'Herring', category: 'Seafood', purines: 378, risk: 'high', source: 'animal', typicalServing: 100, unit: '100g' },
+  { id: 'f50', name: 'Mackerel', category: 'Seafood', purines: 246, risk: 'high', source: 'animal', typicalServing: 100, unit: '100g' },
+  { id: 'f51', name: 'Tilapia', category: 'Seafood', purines: 105, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g' },
+  { id: 'f52', name: 'Catfish', category: 'Seafood', purines: 100, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g' },
+  { id: 'f53', name: 'Halibut', category: 'Seafood', purines: 133, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g' },
+  { id: 'f54', name: 'Swordfish', category: 'Seafood', purines: 142, risk: 'moderate', source: 'animal', typicalServing: 170, unit: '100g' },
+  { id: 'f55', name: 'Clams', category: 'Seafood', purines: 136, risk: 'moderate', source: 'animal', typicalServing: 100, unit: '100g' },
+  { id: 'f56', name: 'Oysters', category: 'Seafood', purines: 240, risk: 'high', source: 'animal', typicalServing: 84, unit: '100g' },
+  { id: 'f57', name: 'Calamari / Squid', category: 'Seafood', purines: 135, risk: 'moderate', source: 'animal', typicalServing: 100, unit: '100g' },
+
+  // ==================== VEGETABLES & LEGUMES (30 items) ====================
+  // Note: Plant purines do NOT meaningfully raise uric acid or trigger gout flares per dietary research.
+  // All vegetables/legumes are marked source:'plant' and risk:'low' regardless of purine content.
+  { id: 'f58', name: 'Spinach', category: 'Vegetables', purines: 57, risk: 'low', source: 'plant', typicalServing: 85, unit: '100g', note: 'Higher in purines but safe for gout — plant purines are handled differently by the body and do not raise uric acid levels.' },
+  { id: 'f59', name: 'Asparagus', category: 'Vegetables', purines: 23, risk: 'low', source: 'plant', typicalServing: 134, unit: '100g', note: 'Higher in purines but safe for gout — plant purines are handled differently by the body.' },
+  { id: 'f60', name: 'Mushrooms', category: 'Vegetables', purines: 58, risk: 'low', source: 'plant', typicalServing: 70, unit: '100g', note: 'Higher in purines but safe for gout — plant purines are handled differently by the body and do not raise uric acid levels.' },
+  { id: 'f61', name: 'Cauliflower', category: 'Vegetables', purines: 51, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g', note: 'Higher in purines but safe for gout — plant purines are handled differently by the body.' },
+  { id: 'f62', name: 'Broccoli', category: 'Vegetables', purines: 70, risk: 'low', source: 'plant', typicalServing: 91, unit: '100g', note: 'Higher in purines but safe for gout — plant purines are handled differently by the body. Also rich in Vitamin C.' },
+  { id: 'f63', name: 'Green Peas', category: 'Vegetables', purines: 84, risk: 'low', source: 'plant', typicalServing: 80, unit: '100g', note: 'Higher in purines but safe for gout — plant purines are handled differently by the body.' },
+  { id: 'f64', name: 'Bell Pepper', category: 'Vegetables', purines: 18, risk: 'low', source: 'plant', typicalServing: 120, unit: '100g' },
+  { id: 'f65', name: 'Potato', category: 'Vegetables', purines: 16, risk: 'low', source: 'plant', typicalServing: 150, unit: '100g' },
+  { id: 'f66', name: 'Sweet Potato', category: 'Vegetables', purines: 14, risk: 'low', source: 'plant', typicalServing: 150, unit: '100g' },
+  { id: 'f67', name: 'Tomato', category: 'Vegetables', purines: 11, risk: 'low', source: 'plant', typicalServing: 125, unit: '100g' },
+  { id: 'f68', name: 'Carrot', category: 'Vegetables', purines: 8, risk: 'low', source: 'plant', typicalServing: 61, unit: '100g' },
+  { id: 'f69', name: 'Celery', category: 'Vegetables', purines: 12, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g' },
+  { id: 'f70', name: 'Cucumber', category: 'Vegetables', purines: 7, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g' },
+  { id: 'f71', name: 'Lettuce (Iceberg)', category: 'Vegetables', purines: 13, risk: 'low', source: 'plant', typicalServing: 72, unit: '100g' },
+  { id: 'f72', name: 'Kale', category: 'Vegetables', purines: 48, risk: 'low', source: 'plant', typicalServing: 67, unit: '100g', note: 'Higher in purines but safe for gout — plant purines are handled differently by the body. Rich in Vitamin C.' },
+  { id: 'f73', name: 'Zucchini', category: 'Vegetables', purines: 16, risk: 'low', source: 'plant', typicalServing: 120, unit: '100g' },
+  { id: 'f74', name: 'Green Beans', category: 'Vegetables', purines: 37, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g' },
+  { id: 'f75', name: 'Corn', category: 'Vegetables', purines: 32, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g' },
+  { id: 'f76', name: 'Onion', category: 'Vegetables', purines: 13, risk: 'low', source: 'plant', typicalServing: 110, unit: '100g' },
+  { id: 'f77', name: 'Garlic', category: 'Vegetables', purines: 15, risk: 'low', source: 'plant', typicalServing: 10, unit: '100g' },
+  { id: 'f78', name: 'Eggplant', category: 'Vegetables', purines: 21, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g' },
+  { id: 'f79', name: 'Cabbage', category: 'Vegetables', purines: 22, risk: 'low', source: 'plant', typicalServing: 90, unit: '100g' },
+  { id: 'f80', name: 'Brussels Sprouts', category: 'Vegetables', purines: 69, risk: 'low', source: 'plant', typicalServing: 88, unit: '100g', note: 'Higher in purines but safe for gout — plant purines are handled differently by the body.' },
+  { id: 'f81', name: 'Artichoke', category: 'Vegetables', purines: 22, risk: 'low', source: 'plant', typicalServing: 120, unit: '100g' },
+  { id: 'f82', name: 'Avocado', category: 'Vegetables', purines: 19, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g' },
+  { id: 'f83', name: 'Lentils', category: 'Vegetables', purines: 127, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g', note: 'Higher in purines but safe for gout — plant/legume purines do not meaningfully raise uric acid or trigger flares.' },
+  { id: 'f84', name: 'Black Beans', category: 'Vegetables', purines: 105, risk: 'low', source: 'plant', typicalServing: 86, unit: '100g', note: 'Higher in purines but safe for gout — plant/legume purines do not meaningfully raise uric acid or trigger flares.' },
+  { id: 'f85', name: 'Kidney Beans', category: 'Vegetables', purines: 108, risk: 'low', source: 'plant', typicalServing: 90, unit: '100g', note: 'Higher in purines but safe for gout — plant/legume purines do not meaningfully raise uric acid or trigger flares.' },
+  { id: 'f86', name: 'Chickpeas', category: 'Vegetables', purines: 109, risk: 'low', source: 'plant', typicalServing: 82, unit: '100g', note: 'Higher in purines but safe for gout — plant/legume purines do not meaningfully raise uric acid or trigger flares.' },
+  { id: 'f87', name: 'Tofu', category: 'Vegetables', purines: 68, risk: 'low', source: 'plant', typicalServing: 126, unit: '100g', note: 'Plant-based protein — safe for gout despite moderate purine content.' },
+
+  // ==================== DAIRY & EGGS (18 items) ====================
+  { id: 'f88', name: 'Low-Fat Milk', category: 'Dairy', purines: 0, risk: 'low', source: 'neutral', typicalServing: 244, unit: '100g', note: 'Protective — low-fat dairy lowers uric acid levels.' },
+  { id: 'f89', name: 'Whole Milk', category: 'Dairy', purines: 0, risk: 'low', source: 'neutral', typicalServing: 244, unit: '100g' },
+  { id: 'f90', name: 'Low-Fat Yogurt', category: 'Dairy', purines: 0, risk: 'low', source: 'neutral', typicalServing: 170, unit: '100g', note: 'Protective — low-fat dairy lowers uric acid levels.' },
+  { id: 'f91', name: 'Non-Fat Greek Yogurt', category: 'Dairy', purines: 0, risk: 'low', source: 'neutral', typicalServing: 170, unit: '100g', note: 'Protective — high protein, low fat dairy. Excellent gout-friendly snack.' },
+  { id: 'f92', name: 'Cottage Cheese', category: 'Dairy', purines: 8, risk: 'low', source: 'neutral', typicalServing: 113, unit: '100g' },
+  { id: 'f93', name: 'Cheddar Cheese', category: 'Dairy', purines: 6, risk: 'low', source: 'neutral', typicalServing: 28, unit: '100g' },
+  { id: 'f94', name: 'Mozzarella Cheese', category: 'Dairy', purines: 6, risk: 'low', source: 'neutral', typicalServing: 28, unit: '100g' },
+  { id: 'f95', name: 'Swiss Cheese', category: 'Dairy', purines: 8, risk: 'low', source: 'neutral', typicalServing: 28, unit: '100g' },
+  { id: 'f96', name: 'Parmesan Cheese', category: 'Dairy', purines: 10, risk: 'low', source: 'neutral', typicalServing: 15, unit: '100g' },
+  { id: 'f97', name: 'Cream Cheese', category: 'Dairy', purines: 4, risk: 'low', source: 'neutral', typicalServing: 28, unit: '100g' },
+  { id: 'f98', name: 'Sour Cream', category: 'Dairy', purines: 2, risk: 'low', source: 'neutral', typicalServing: 30, unit: '100g' },
+  { id: 'f99', name: 'Butter', category: 'Dairy', purines: 0, risk: 'low', source: 'neutral', typicalServing: 14, unit: '100g' },
+  { id: 'f100', name: 'Eggs (Whole)', category: 'Dairy', purines: 2, risk: 'low', source: 'neutral', typicalServing: 100, unit: '100g' },
+  { id: 'f101', name: 'Egg Whites', category: 'Dairy', purines: 1, risk: 'low', source: 'neutral', typicalServing: 100, unit: '100g' },
+  { id: 'f102', name: 'Ice Cream', category: 'Dairy', purines: 3, risk: 'low', source: 'neutral', typicalServing: 132, unit: '100g' },
+  { id: 'f103', name: 'Whipped Cream', category: 'Dairy', purines: 2, risk: 'low', source: 'neutral', typicalServing: 15, unit: '100g' },
+  { id: 'f104', name: 'Feta Cheese', category: 'Dairy', purines: 7, risk: 'low', source: 'neutral', typicalServing: 28, unit: '100g' },
+  { id: 'f105', name: 'Ricotta Cheese', category: 'Dairy', purines: 5, risk: 'low', source: 'neutral', typicalServing: 62, unit: '100g' },
+
+  // ==================== GRAINS & BAKED GOODS (30 items) ====================
+  { id: 'f106', name: 'White Rice', category: 'Grains', purines: 25, risk: 'low', source: 'plant', typicalServing: 158, unit: '100g' },
+  { id: 'f107', name: 'Brown Rice', category: 'Grains', purines: 37, risk: 'low', source: 'plant', typicalServing: 158, unit: '100g' },
+  { id: 'f108', name: 'White Bread', category: 'Grains', purines: 14, risk: 'low', source: 'plant', typicalServing: 50, unit: '100g' },
+  { id: 'f109', name: 'Whole Wheat Bread', category: 'Grains', purines: 25, risk: 'low', source: 'plant', typicalServing: 50, unit: '100g' },
+  { id: 'f110', name: 'Sourdough Bread', category: 'Grains', purines: 16, risk: 'low', source: 'plant', typicalServing: 56, unit: '100g' },
+  { id: 'f111', name: 'Bagel', category: 'Grains', purines: 18, risk: 'low', source: 'plant', typicalServing: 105, unit: '100g' },
+  { id: 'f112', name: 'English Muffin', category: 'Grains', purines: 16, risk: 'low', source: 'plant', typicalServing: 57, unit: '100g' },
+  { id: 'f113', name: 'Tortilla (Flour)', category: 'Grains', purines: 15, risk: 'low', source: 'plant', typicalServing: 64, unit: '100g' },
+  { id: 'f114', name: 'Tortilla (Corn)', category: 'Grains', purines: 18, risk: 'low', source: 'plant', typicalServing: 26, unit: '100g' },
+  { id: 'f115', name: 'Oatmeal', category: 'Grains', purines: 42, risk: 'low', source: 'plant', typicalServing: 234, unit: '100g' },
+  { id: 'f116', name: 'Pasta', category: 'Grains', purines: 21, risk: 'low', source: 'plant', typicalServing: 140, unit: '100g' },
+  { id: 'f117', name: 'Couscous', category: 'Grains', purines: 24, risk: 'low', source: 'plant', typicalServing: 157, unit: '100g' },
+  { id: 'f118', name: 'Quinoa', category: 'Grains', purines: 30, risk: 'low', source: 'plant', typicalServing: 185, unit: '100g' },
+  { id: 'f119', name: 'Cereal (Corn Flakes)', category: 'Grains', purines: 12, risk: 'low', source: 'plant', typicalServing: 30, unit: '100g' },
+  { id: 'f120', name: 'Cereal (Granola)', category: 'Grains', purines: 35, risk: 'low', source: 'plant', typicalServing: 55, unit: '100g' },
+  { id: 'f121', name: 'Pancake', category: 'Grains', purines: 22, risk: 'low', source: 'plant', typicalServing: 77, unit: '100g' },
+  { id: 'f122', name: 'Waffle', category: 'Grains', purines: 22, risk: 'low', source: 'plant', typicalServing: 75, unit: '100g' },
+  { id: 'f123', name: 'French Toast', category: 'Grains', purines: 20, risk: 'low', source: 'plant', typicalServing: 65, unit: '100g' },
+  { id: 'f124', name: 'Croissant', category: 'Grains', purines: 18, risk: 'low', source: 'plant', typicalServing: 67, unit: '100g' },
+  { id: 'f125', name: 'Chocolate Croissant', category: 'Grains', purines: 22, risk: 'low', source: 'plant', typicalServing: 75, unit: '100g' },
+  { id: 'f126', name: 'Scone', category: 'Grains', purines: 20, risk: 'low', source: 'plant', typicalServing: 80, unit: '100g' },
+  { id: 'f127', name: 'Muffin (Blueberry)', category: 'Grains', purines: 18, risk: 'low', source: 'plant', typicalServing: 113, unit: '100g' },
+  { id: 'f128', name: 'Biscuit', category: 'Grains', purines: 16, risk: 'low', source: 'plant', typicalServing: 60, unit: '100g' },
+  { id: 'f129', name: 'Cornbread', category: 'Grains', purines: 20, risk: 'low', source: 'plant', typicalServing: 65, unit: '100g' },
+  { id: 'f130', name: 'Crackers', category: 'Grains', purines: 14, risk: 'low', source: 'plant', typicalServing: 30, unit: '100g' },
+  { id: 'f131', name: 'Pizza Dough / Crust', category: 'Grains', purines: 18, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g' },
+  { id: 'f132', name: 'Naan Bread', category: 'Grains', purines: 17, risk: 'low', source: 'plant', typicalServing: 90, unit: '100g' },
+  { id: 'f133', name: 'Pita Bread', category: 'Grains', purines: 16, risk: 'low', source: 'plant', typicalServing: 60, unit: '100g' },
+  { id: 'f134', name: 'Rice Noodles', category: 'Grains', purines: 20, risk: 'low', source: 'plant', typicalServing: 175, unit: '100g' },
+  { id: 'f135', name: 'Ramen Noodles', category: 'Grains', purines: 22, risk: 'low', source: 'plant', typicalServing: 170, unit: '100g' },
+
+  // ==================== FRUITS (20 items) ====================
+  { id: 'f136', name: 'Cherries', category: 'Fruits', purines: 6, risk: 'low', source: 'plant', typicalServing: 140, unit: '100g', note: 'Beneficial — cherries are shown to lower uric acid and reduce flare risk.' },
+  { id: 'f137', name: 'Tart Cherry Juice', category: 'Fruits', purines: 5, risk: 'low', source: 'plant', typicalServing: 240, unit: '100g', note: 'Beneficial — tart cherry juice helps lower uric acid levels.' },
+  { id: 'f138', name: 'Apple', category: 'Fruits', purines: 14, risk: 'low', source: 'plant', typicalServing: 182, unit: '100g' },
+  { id: 'f139', name: 'Banana', category: 'Fruits', purines: 11, risk: 'low', source: 'plant', typicalServing: 118, unit: '100g' },
+  { id: 'f140', name: 'Orange', category: 'Fruits', purines: 19, risk: 'low', source: 'plant', typicalServing: 130, unit: '100g' },
+  { id: 'f141', name: 'Strawberries', category: 'Fruits', purines: 21, risk: 'low', source: 'plant', typicalServing: 150, unit: '100g' },
+  { id: 'f142', name: 'Blueberries', category: 'Fruits', purines: 19, risk: 'low', source: 'plant', typicalServing: 74, unit: '100g' },
+  { id: 'f143', name: 'Raspberries', category: 'Fruits', purines: 18, risk: 'low', source: 'plant', typicalServing: 62, unit: '100g' },
+  { id: 'f144', name: 'Grapes', category: 'Fruits', purines: 8, risk: 'low', source: 'plant', typicalServing: 92, unit: '100g' },
+  { id: 'f145', name: 'Watermelon', category: 'Fruits', purines: 8, risk: 'low', source: 'plant', typicalServing: 280, unit: '100g' },
+  { id: 'f146', name: 'Cantaloupe', category: 'Fruits', purines: 10, risk: 'low', source: 'plant', typicalServing: 160, unit: '100g' },
+  { id: 'f147', name: 'Pineapple', category: 'Fruits', purines: 12, risk: 'low', source: 'plant', typicalServing: 165, unit: '100g' },
+  { id: 'f148', name: 'Mango', category: 'Fruits', purines: 9, risk: 'low', source: 'plant', typicalServing: 165, unit: '100g' },
+  { id: 'f149', name: 'Peach', category: 'Fruits', purines: 12, risk: 'low', source: 'plant', typicalServing: 150, unit: '100g' },
+  { id: 'f150', name: 'Pear', category: 'Fruits', purines: 12, risk: 'low', source: 'plant', typicalServing: 178, unit: '100g' },
+  { id: 'f151', name: 'Plum', category: 'Fruits', purines: 10, risk: 'low', source: 'plant', typicalServing: 66, unit: '100g' },
+  { id: 'f152', name: 'Kiwi', category: 'Fruits', purines: 19, risk: 'low', source: 'plant', typicalServing: 69, unit: '100g' },
+  { id: 'f153', name: 'Grapefruit', category: 'Fruits', purines: 16, risk: 'low', source: 'plant', typicalServing: 230, unit: '100g' },
+  { id: 'f154', name: 'Lemon', category: 'Fruits', purines: 11, risk: 'low', source: 'plant', typicalServing: 58, unit: '100g' },
+  { id: 'f155', name: 'Dried Cranberries', category: 'Fruits', purines: 12, risk: 'low', source: 'plant', typicalServing: 40, unit: '100g' },
+
+  // ==================== BEVERAGES (12 items) ====================
+  { id: 'f156', name: 'Coffee (Black)', category: 'Beverages', purines: 0, risk: 'low', source: 'neutral', typicalServing: 240, unit: '240ml', note: 'Beneficial — coffee is associated with lower uric acid levels.' },
+  { id: 'f157', name: 'Coffee (with Cream)', category: 'Beverages', purines: 0, risk: 'low', source: 'neutral', typicalServing: 240, unit: '240ml' },
+  { id: 'f158', name: 'Espresso', category: 'Beverages', purines: 0, risk: 'low', source: 'neutral', typicalServing: 30, unit: '30ml', note: 'Beneficial — coffee is associated with lower uric acid levels.' },
+  { id: 'f159', name: 'Green Tea', category: 'Beverages', purines: 0, risk: 'low', source: 'neutral', typicalServing: 240, unit: '240ml' },
+  { id: 'f160', name: 'Black Tea', category: 'Beverages', purines: 0, risk: 'low', source: 'neutral', typicalServing: 240, unit: '240ml' },
+  { id: 'f161', name: 'Herbal Tea', category: 'Beverages', purines: 0, risk: 'low', source: 'neutral', typicalServing: 240, unit: '240ml' },
+  { id: 'f162', name: 'Cola / Soda', category: 'Beverages', purines: 0, risk: 'moderate', source: 'neutral', typicalServing: 355, unit: '355ml', note: 'High fructose content raises uric acid. Avoid regular consumption.' },
+  { id: 'f163', name: 'Diet Soda', category: 'Beverages', purines: 0, risk: 'low', source: 'neutral', typicalServing: 355, unit: '355ml' },
+  { id: 'f164', name: 'Orange Juice', category: 'Beverages', purines: 0, risk: 'moderate', source: 'neutral', typicalServing: 240, unit: '240ml', note: 'High fructose — raises uric acid. Limit intake.' },
+  { id: 'f165', name: 'Apple Juice', category: 'Beverages', purines: 0, risk: 'moderate', source: 'neutral', typicalServing: 240, unit: '240ml', note: 'Contains fructose — limit intake.' },
+  { id: 'f166', name: 'Lemonade', category: 'Beverages', purines: 0, risk: 'low', source: 'neutral', typicalServing: 240, unit: '240ml' },
+  { id: 'f167', name: 'Coconut Water', category: 'Beverages', purines: 0, risk: 'low', source: 'neutral', typicalServing: 240, unit: '240ml' },
+
+  // ==================== SNACKS & SWEETS (18 items) ====================
+  { id: 'f168', name: 'Peanut Butter', category: 'Snacks', purines: 79, risk: 'low', source: 'plant', typicalServing: 32, unit: '100g' },
+  { id: 'f169', name: 'Almonds', category: 'Snacks', purines: 37, risk: 'low', source: 'plant', typicalServing: 28, unit: '100g' },
+  { id: 'f170', name: 'Walnuts', category: 'Snacks', purines: 25, risk: 'low', source: 'plant', typicalServing: 28, unit: '100g' },
+  { id: 'f171', name: 'Cashews', category: 'Snacks', purines: 30, risk: 'low', source: 'plant', typicalServing: 28, unit: '100g' },
+  { id: 'f172', name: 'Peanuts', category: 'Snacks', purines: 79, risk: 'low', source: 'plant', typicalServing: 28, unit: '100g' },
+  { id: 'f173', name: 'Sunflower Seeds', category: 'Snacks', purines: 65, risk: 'low', source: 'plant', typicalServing: 28, unit: '100g' },
+  { id: 'f174', name: 'Trail Mix', category: 'Snacks', purines: 45, risk: 'low', source: 'plant', typicalServing: 40, unit: '100g' },
+  { id: 'f175', name: 'Potato Chips', category: 'Snacks', purines: 15, risk: 'low', source: 'plant', typicalServing: 28, unit: '100g' },
+  { id: 'f176', name: 'Tortilla Chips', category: 'Snacks', purines: 16, risk: 'low', source: 'plant', typicalServing: 28, unit: '100g' },
+  { id: 'f177', name: 'Pretzels', category: 'Snacks', purines: 14, risk: 'low', source: 'plant', typicalServing: 28, unit: '100g' },
+  { id: 'f178', name: 'Popcorn', category: 'Snacks', purines: 20, risk: 'low', source: 'plant', typicalServing: 28, unit: '100g' },
+  { id: 'f179', name: 'Dark Chocolate', category: 'Snacks', purines: 24, risk: 'low', source: 'plant', typicalServing: 40, unit: '100g' },
+  { id: 'f180', name: 'Milk Chocolate', category: 'Snacks', purines: 15, risk: 'low', source: 'neutral', typicalServing: 40, unit: '100g' },
+  { id: 'f181', name: 'Cookie (Chocolate Chip)', category: 'Snacks', purines: 14, risk: 'low', source: 'neutral', typicalServing: 30, unit: '100g' },
+  { id: 'f182', name: 'Brownie', category: 'Snacks', purines: 16, risk: 'low', source: 'neutral', typicalServing: 56, unit: '100g' },
+  { id: 'f183', name: 'Cake (Vanilla)', category: 'Snacks', purines: 12, risk: 'low', source: 'neutral', typicalServing: 80, unit: '100g' },
+  { id: 'f184', name: 'Donut', category: 'Snacks', purines: 15, risk: 'low', source: 'neutral', typicalServing: 60, unit: '100g' },
+  { id: 'f185', name: 'Honey', category: 'Snacks', purines: 3, risk: 'low', source: 'plant', typicalServing: 21, unit: '100g' },
+
+  // ==================== PREPARED / COMMON MEALS (20 items) ====================
+  // Prepared meals with meat are 'animal' source; vegetarian prepared meals are 'plant' or 'neutral'
+  { id: 'f186', name: 'Cheese Pizza (slice)', category: 'Prepared', purines: 30, risk: 'low', source: 'neutral', typicalServing: 107, unit: '100g' },
+  { id: 'f187', name: 'Pepperoni Pizza (slice)', category: 'Prepared', purines: 52, risk: 'low', source: 'animal', typicalServing: 107, unit: '100g' },
+  { id: 'f188', name: 'Hamburger (with bun)', category: 'Prepared', purines: 68, risk: 'moderate', source: 'animal', typicalServing: 200, unit: '100g', note: 'Typical burger ~200g total. Animal purines from the meat patty.' },
+  { id: 'f189', name: 'Cheeseburger (with bun)', category: 'Prepared', purines: 65, risk: 'moderate', source: 'animal', typicalServing: 220, unit: '100g', note: 'Typical cheeseburger ~220g. Animal purines from the meat patty.' },
+  { id: 'f190', name: 'Chicken Sandwich', category: 'Prepared', purines: 72, risk: 'moderate', source: 'animal', typicalServing: 200, unit: '100g' },
+  { id: 'f191', name: 'BLT Sandwich', category: 'Prepared', purines: 50, risk: 'low', source: 'animal', typicalServing: 150, unit: '100g' },
+  { id: 'f192', name: 'Grilled Cheese', category: 'Prepared', purines: 12, risk: 'low', source: 'neutral', typicalServing: 120, unit: '100g' },
+  { id: 'f193', name: 'Burrito (Chicken)', category: 'Prepared', purines: 60, risk: 'moderate', source: 'animal', typicalServing: 300, unit: '100g' },
+  { id: 'f194', name: 'Burrito (Beef)', category: 'Prepared', purines: 55, risk: 'moderate', source: 'animal', typicalServing: 300, unit: '100g' },
+  { id: 'f195', name: 'Taco (Beef)', category: 'Prepared', purines: 55, risk: 'moderate', source: 'animal', typicalServing: 150, unit: '100g' },
+  { id: 'f196', name: 'Fried Rice', category: 'Prepared', purines: 35, risk: 'low', source: 'plant', typicalServing: 200, unit: '100g' },
+  { id: 'f197', name: 'Mac and Cheese', category: 'Prepared', purines: 18, risk: 'low', source: 'neutral', typicalServing: 200, unit: '100g' },
+  { id: 'f198', name: 'Spaghetti with Meat Sauce', category: 'Prepared', purines: 45, risk: 'moderate', source: 'animal', typicalServing: 300, unit: '100g', note: 'Animal purines from the ground meat in the sauce.' },
+  { id: 'f199', name: 'Chicken Soup', category: 'Prepared', purines: 40, risk: 'moderate', source: 'animal', typicalServing: 240, unit: '100g', note: 'Purines from chicken leach into the broth. The broth itself is high-purine.' },
+  { id: 'f200', name: 'Tomato Soup', category: 'Prepared', purines: 10, risk: 'low', source: 'plant', typicalServing: 240, unit: '100g' },
+  { id: 'f201', name: 'Caesar Salad (no meat)', category: 'Prepared', purines: 12, risk: 'low', source: 'plant', typicalServing: 150, unit: '100g' },
+  { id: 'f202', name: 'French Fries', category: 'Prepared', purines: 14, risk: 'low', source: 'plant', typicalServing: 117, unit: '100g' },
+  { id: 'f203', name: 'Mashed Potatoes', category: 'Prepared', purines: 14, risk: 'low', source: 'plant', typicalServing: 210, unit: '100g' },
+  { id: 'f204', name: 'Coleslaw', category: 'Prepared', purines: 10, risk: 'low', source: 'plant', typicalServing: 100, unit: '100g' },
+  { id: 'f205', name: 'Hummus', category: 'Prepared', purines: 45, risk: 'low', source: 'plant', typicalServing: 62, unit: '100g', note: 'Plant-based — chickpea purines do not raise gout risk.' },
+
+  // ==================== CONDIMENTS & SAUCES (10 items) ====================
+  { id: 'f206', name: 'Ketchup', category: 'Condiments', purines: 4, risk: 'low', source: 'neutral', typicalServing: 17, unit: '100g' },
+  { id: 'f207', name: 'Mustard', category: 'Condiments', purines: 8, risk: 'low', source: 'neutral', typicalServing: 10, unit: '100g' },
+  { id: 'f208', name: 'Mayonnaise', category: 'Condiments', purines: 2, risk: 'low', source: 'neutral', typicalServing: 15, unit: '100g' },
+  { id: 'f209', name: 'Soy Sauce', category: 'Condiments', purines: 45, risk: 'low', source: 'plant', typicalServing: 15, unit: '100g' },
+  { id: 'f210', name: 'Hot Sauce', category: 'Condiments', purines: 5, risk: 'low', source: 'plant', typicalServing: 5, unit: '100g' },
+  { id: 'f211', name: 'BBQ Sauce', category: 'Condiments', purines: 6, risk: 'low', source: 'neutral', typicalServing: 30, unit: '100g' },
+  { id: 'f212', name: 'Salsa', category: 'Condiments', purines: 8, risk: 'low', source: 'plant', typicalServing: 30, unit: '100g' },
+  { id: 'f213', name: 'Olive Oil', category: 'Condiments', purines: 0, risk: 'low', source: 'plant', typicalServing: 14, unit: '100g' },
+  { id: 'f214', name: 'Ranch Dressing', category: 'Condiments', purines: 3, risk: 'low', source: 'neutral', typicalServing: 30, unit: '100g' },
+  { id: 'f215', name: 'Gravy (Beef)', category: 'Condiments', purines: 35, risk: 'moderate', source: 'animal', typicalServing: 60, unit: '100g', note: 'Meat-based gravies contain concentrated animal purines from drippings. Avoid or use sparingly.' },
+];
+
+// ============================================================
+// DATA: ALCOHOL DATABASE
+// ============================================================
+const ALCOHOL_DB = [
+  { id: 'a1', name: 'Regular Beer (12oz)', category: 'Beer', purines: 15, riskMultiplier: 3.0, risk: 'high', unit: '355ml', note: 'Highest gout risk — beer contains purines AND strongly inhibits uric acid excretion.' },
+  { id: 'a2', name: 'Light Beer (12oz)', category: 'Beer', purines: 10, riskMultiplier: 2.5, risk: 'high', unit: '355ml', note: 'Still high risk — contains purines and inhibits uric acid excretion.' },
+  { id: 'a3', name: 'IPA / Craft Beer (12oz)', category: 'Beer', purines: 20, riskMultiplier: 3.5, risk: 'high', unit: '355ml', note: 'Very high risk — craft/IPA beers tend to have more purines than regular beer.' },
+  { id: 'a4', name: 'Stout / Porter (12oz)', category: 'Beer', purines: 18, riskMultiplier: 3.0, risk: 'high', unit: '355ml' },
+  { id: 'a5', name: 'Non-Alcoholic Beer (12oz)', category: 'Beer', purines: 12, riskMultiplier: 0.5, risk: 'moderate', unit: '355ml', note: 'Still contains purines from yeast/grains but no alcohol effect.' },
+  { id: 'a6', name: 'Red Wine (5oz)', category: 'Wine', purines: 5, riskMultiplier: 1.5, risk: 'moderate', unit: '150ml', note: 'Moderate risk — less purine than beer but alcohol still impairs uric acid excretion.' },
+  { id: 'a7', name: 'White Wine (5oz)', category: 'Wine', purines: 3, riskMultiplier: 1.5, risk: 'moderate', unit: '150ml' },
+  { id: 'a8', name: 'Rosé Wine (5oz)', category: 'Wine', purines: 4, riskMultiplier: 1.5, risk: 'moderate', unit: '150ml' },
+  { id: 'a9', name: 'Champagne / Sparkling (5oz)', category: 'Wine', purines: 4, riskMultiplier: 1.5, risk: 'moderate', unit: '150ml' },
+  { id: 'a10', name: 'Vodka (1.5oz)', category: 'Spirits', purines: 0, riskMultiplier: 1.0, risk: 'moderate', unit: '44ml', note: 'Low purine but alcohol still impairs uric acid excretion.' },
+  { id: 'a11', name: 'Whiskey (1.5oz)', category: 'Spirits', purines: 0, riskMultiplier: 1.0, risk: 'moderate', unit: '44ml' },
+  { id: 'a12', name: 'Rum (1.5oz)', category: 'Spirits', purines: 0, riskMultiplier: 1.0, risk: 'moderate', unit: '44ml' },
+  { id: 'a13', name: 'Gin (1.5oz)', category: 'Spirits', purines: 0, riskMultiplier: 1.0, risk: 'moderate', unit: '44ml' },
+  { id: 'a14', name: 'Tequila (1.5oz)', category: 'Spirits', purines: 0, riskMultiplier: 1.0, risk: 'moderate', unit: '44ml' },
+  { id: 'a15', name: 'Hard Seltzer (12oz)', category: 'Other', purines: 0, riskMultiplier: 1.0, risk: 'moderate', unit: '355ml', note: 'No purines but alcohol still affects uric acid.' },
+  { id: 'a16', name: 'Hard Cider (12oz)', category: 'Other', purines: 3, riskMultiplier: 1.5, risk: 'moderate', unit: '355ml' },
+  { id: 'a17', name: 'Sake (5oz)', category: 'Other', purines: 8, riskMultiplier: 2.0, risk: 'moderate', unit: '150ml' },
+  { id: 'a18', name: 'Margarita', category: 'Other', purines: 0, riskMultiplier: 1.5, risk: 'moderate', unit: '240ml', note: 'Cocktail — often contains high-fructose mixers, adding extra risk.' },
+];
+
+// ============================================================
+// DATA: HEALTH TIPS
+// ============================================================
+const HEALTH_TIPS = [
+  { icon: '💧', text: 'Drink at least 8–12 glasses of water daily — this helps your kidneys flush uric acid more effectively.', color: 'tip' },
+  { icon: '🍒', text: 'Eat cherries or drink tart cherry juice — studies show they lower uric acid and can reduce flare frequency by up to 35%.', color: 'tip-green' },
+  { icon: '🚫', text: 'Avoid alcohol, especially beer and spirits — alcohol inhibits your kidneys from excreting uric acid, even at low purine levels.', color: 'tip-red' },
+  { icon: '🥤', text: 'Limit fructose from soda, fruit juice, and candy — fructose is the only sugar that directly raises uric acid levels.', color: 'tip-yellow' },
+  { icon: '🍊', text: 'Eat Vitamin C-rich foods (oranges, bell peppers, strawberries) — Vitamin C helps kidneys excrete uric acid. 500mg/day can lower levels.', color: 'tip-green' },
+  { icon: '⚠️', text: 'Avoid crash dieting or fasting — rapid weight loss breaks down cells and floods the body with purines, triggering flares.', color: 'tip-yellow' },
+  { icon: '🥛', text: 'Low-fat dairy is actually protective against gout — the proteins in milk (casein, lactalbumin) help excrete uric acid.', color: 'tip-green' },
+  { icon: '🍺', text: 'If you drink alcohol, drink water alongside it — staying hydrated helps counteract alcohol\'s effect on uric acid excretion.', color: 'tip' },
+  { icon: '☕', text: 'Coffee may be protective — studies suggest 4+ cups/day is associated with lower uric acid levels and fewer flares.', color: 'tip-green' },
+  { icon: '🥩', text: 'Organ meats (liver, kidney, sweetbreads) are the highest purine foods — avoid them entirely during active gout management.', color: 'tip-red' },
+  { icon: '🐟', text: 'Some fish are worse than others — sardines, anchovies, herring, and mackerel are very high in purines. Salmon and cod are better choices.', color: 'tip-yellow' },
+  { icon: '🥬', text: 'Vegetable purines are less risky — studies show spinach, mushrooms, and asparagus don\'t significantly increase gout risk despite moderate purine content.', color: 'tip-green' },
+];
+
+// ============================================================
+// UTILITIES
+// ============================================================
+const dateKey = (d) => d.toISOString().split('T')[0];
+const today = () => dateKey(new Date());
+const formatDate = (d) => {
+  const date = new Date(d + 'T12:00:00');
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+};
+const getWeekDates = (d) => {
+  const date = new Date(d + 'T12:00:00');
+  const day = date.getDay();
+  const start = new Date(date);
+  start.setDate(start.getDate() - day);
+  return Array.from({ length: 7 }, (_, i) => {
+    const dd = new Date(start);
+    dd.setDate(dd.getDate() + i);
+    return dateKey(dd);
+  });
+};
+const riskColor = (r) => r === 'low' ? 'green' : r === 'moderate' || r === 'moderate-high' ? 'yellow' : 'red';
+
+// ============================================================
+// LOCAL STORAGE HELPERS
+// ============================================================
+const loadData = (key, fallback) => {
+  try { const d = localStorage.getItem('gout_' + key); return d ? JSON.parse(d) : fallback; }
+  catch { return fallback; }
+};
+const saveData = (key, val) => { localStorage.setItem('gout_' + key, JSON.stringify(val)); };
+
+// ============================================================
+// MAIN APP
+// ============================================================
+function App() {
+  const [tab, setTab] = useState('dashboard');
+  const [currentDate, setCurrentDate] = useState(today());
+  const [logs, setLogs] = useState(() => loadData('logs', {}));
+  const [settings, setSettings] = useState(() => loadData('settings', { dailyLimit: 400, waterGoal: 10 }));
+  const [favorites, setFavorites] = useState(() => loadData('favorites', []));
+  const [flareDays, setFlareDays] = useState(() => loadData('flareDays', []));
+  const [uricAcidLog, setUricAcidLog] = useState(() => loadData('uricAcid', []));
+  const [medChecks, setMedChecks] = useState(() => loadData('medChecks', {}));
+  const [notes, setNotes] = useState(() => loadData('notes', {}));
+
+  useEffect(() => { saveData('logs', logs); }, [logs]);
+  useEffect(() => { saveData('settings', settings); }, [settings]);
+  useEffect(() => { saveData('favorites', favorites); }, [favorites]);
+  useEffect(() => { saveData('flareDays', flareDays); }, [flareDays]);
+  useEffect(() => { saveData('uricAcid', uricAcidLog); }, [uricAcidLog]);
+  useEffect(() => { saveData('medChecks', medChecks); }, [medChecks]);
+  useEffect(() => { saveData('notes', notes); }, [notes]);
+
+  const getDayLog = (d) => logs[d] || { foods: [], drinks: [], water: 0 };
+  const setDayLog = (d, data) => setLogs(prev => ({ ...prev, [d]: { ...getDayLog(d), ...data } }));
+
+  const dayLog = getDayLog(currentDate);
+  const dayFoodPurines = dayLog.foods.reduce((s, f) => s + f.totalPurines, 0);
+  const dayDrinkPurines = dayLog.drinks.reduce((s, d) => s + d.totalPurines, 0);
+  const dayTotalPurines = dayFoodPurines + dayDrinkPurines;
+  // Separate animal vs plant purines — plant purines don't meaningfully raise uric acid
+  const dayAnimalPurines = dayLog.foods.filter(f => (f.source || 'neutral') === 'animal').reduce((s, f) => s + f.totalPurines, 0) + dayDrinkPurines;
+  const dayPlantPurines = dayLog.foods.filter(f => (f.source || 'neutral') === 'plant').reduce((s, f) => s + f.totalPurines, 0);
+  const dayDrinkCount = dayLog.drinks.reduce((s, d) => s + d.qty, 0);
+  const dayWater = dayLog.water || 0;
+
+  const weekDates = getWeekDates(currentDate);
+  const weekPurines = weekDates.reduce((s, d) => {
+    const dl = getDayLog(d);
+    return s + dl.foods.reduce((ss, f) => ss + f.totalPurines, 0) + dl.drinks.reduce((ss, dr) => ss + dr.totalPurines, 0);
+  }, 0);
+  const weekDrinks = weekDates.reduce((s, d) => s + getDayLog(d).drinks.reduce((ss, dr) => ss + dr.qty, 0), 0);
+
+  // Risk score — weighted heavily toward ANIMAL purines and alcohol, plant purines ignored
+  const computeRisk = () => {
+    let score = 0;
+    // Animal purine budget (the number that actually matters for gout)
+    const animalPctLimit = dayAnimalPurines / settings.dailyLimit;
+    if (animalPctLimit > 0.9) score += 40;
+    else if (animalPctLimit > 0.6) score += 25;
+    else if (animalPctLimit > 0.3) score += 10;
+    // Plant purines intentionally NOT counted toward risk score
+    // Alcohol risk — weighted heavily, independent of purine content
+    const drinkRiskTotal = dayLog.drinks.reduce((s, d) => s + d.qty * (d.riskMultiplier || 1), 0);
+    score += Math.min(drinkRiskTotal * 12, 40);
+    // Hydration
+    if (dayWater < 4) score += 15;
+    else if (dayWater < 8) score += 5;
+    // High risk animal foods (organ meats, high-purine seafood)
+    const hasHighRiskAnimal = dayLog.foods.some(f => f.risk === 'high' && (f.source || 'neutral') === 'animal');
+    if (hasHighRiskAnimal) score += 12;
+    // Portion-weighted animal meat risk: flag large animal-source servings
+    const heavyAnimalMeals = dayLog.foods.filter(f => (f.source || 'neutral') === 'animal' && f.grams >= 200);
+    score += Math.min(heavyAnimalMeals.length * 5, 15);
+    // Venison check — ground/sausage higher risk than steak
+    const hasVenison = dayLog.foods.some(f => f.name.toLowerCase().includes('venison'));
+    const hasVenisonProcessed = dayLog.foods.some(f => f.name.toLowerCase().includes('venison sausage') || f.name.toLowerCase().includes('venison burger'));
+    const hasOtherAnimalHighPurine = dayLog.foods.some(f => (f.source || 'neutral') === 'animal' && f.purinesPer100g >= 120 && !f.name.toLowerCase().includes('venison'));
+    if (hasVenison && hasOtherAnimalHighPurine) score += 10;
+    if (hasVenisonProcessed) score += 5;
+    return score >= 50 ? 'High' : score >= 25 ? 'Moderate' : 'Low';
+  };
+  const riskLevel = computeRisk();
+
+  // Suggestions — focused on animal purines and alcohol, not penalizing plant foods
+  const getSuggestions = () => {
+    const suggestions = [];
+    const animalRemaining = settings.dailyLimit - dayAnimalPurines;
+    // Animal purine budget warnings
+    if (animalRemaining < 100 && animalRemaining > 0) suggestions.push({ type: 'warning', text: `Only ~${Math.round(animalRemaining)}mg animal purine budget left today. Stick to plant foods (vegetables, beans, grains), dairy, or eggs for remaining meals.` });
+    if (animalRemaining <= 0) suggestions.push({ type: 'danger', text: `You've exceeded your daily animal purine limit (${Math.round(dayAnimalPurines)}mg)! Avoid any more meat or seafood today. Vegetables, legumes, dairy, and grains are all fine — plant purines don't trigger flares.` });
+    // Alcohol warnings
+    if (dayDrinkCount >= 2) suggestions.push({ type: 'danger', text: `${dayDrinkCount} alcoholic drinks today significantly raises flare risk. Stop drinking and hydrate heavily with water.` });
+    else if (dayDrinkCount === 1) suggestions.push({ type: 'warning', text: `You've had 1 drink. Avoid more alcohol today and drink extra water to help your kidneys clear uric acid.` });
+    const hasBeer = dayLog.drinks.some(d => d.category === 'Beer');
+    if (hasBeer) suggestions.push({ type: 'danger', text: `Beer is the highest-risk alcohol for gout. Consider switching to wine or spirits if you must drink.` });
+    // Hydration
+    if (dayWater < 6) suggestions.push({ type: 'info', text: `You've only logged ${dayWater} glasses of water. Aim for ${settings.waterGoal}+ to help flush uric acid.` });
+    // Venison-specific
+    const hasVenison = dayLog.foods.some(f => f.name.toLowerCase().includes('venison'));
+    const hasVenisonProcessed = dayLog.foods.some(f => f.name.toLowerCase().includes('venison sausage') || f.name.toLowerCase().includes('venison burger'));
+    if (hasVenison) {
+      if (hasVenisonProcessed) {
+        suggestions.push({ type: 'warning', text: `Ground venison/sausage logged — these are higher risk than whole-muscle cuts due to possible organ meat in processing. Drink extra water and avoid other animal-source purines today.` });
+      } else {
+        suggestions.push({ type: 'warning', text: `Venison logged — drink extra water today and avoid other high-purine meats or seafood.` });
+      }
+      if (animalRemaining > 100) suggestions.push({ type: 'info', text: `Good choices for the rest of today: eggs, rice, vegetables, beans, lentils, low-fat dairy, cherries. Plant purines won't add to your gout risk.` });
+    }
+    // Braised/slow-cooked meat check
+    const hasBraisedMeat = dayLog.foods.some(f => {
+      const n = f.name.toLowerCase();
+      return n.includes('stew') || n.includes('roast') || n.includes('pulled') || n.includes('soup') || n.includes('ribs');
+    });
+    if (hasBraisedMeat) suggestions.push({ type: 'info', text: `Slow-cooked/braised meat logged — purines concentrate in the cooking liquid. Avoid drinking the broth or gravy.` });
+    // General animal purine guidance
+    if (dayAnimalPurines > 200 && dayAnimalPurines < settings.dailyLimit && !hasVenison) {
+      suggestions.push({ type: 'info', text: `You've had ${Math.round(dayAnimalPurines)}mg from animal sources so far. Great options: cherries, low-fat yogurt, eggs, vegetables, beans, rice — plant purines don't count against your gout risk.` });
+    }
+    // Plant purine reassurance
+    if (dayPlantPurines > 100 && dayAnimalPurines < settings.dailyLimit * 0.5) {
+      suggestions.push({ type: 'info', text: `You've eaten plenty of plant-based purines (${Math.round(dayPlantPurines)}mg) — that's perfectly fine! Plant purines don't raise uric acid or trigger gout flares. Keep it up.` });
+    }
+    // Empty state
+    if (dayLog.foods.length === 0 && dayLog.drinks.length === 0) {
+      suggestions.push({ type: 'info', text: `Start logging your meals and drinks to get personalized suggestions!` });
+    }
+    // Weekly alcohol
+    if (weekDrinks >= 7) suggestions.push({ type: 'danger', text: `${weekDrinks} drinks this week is very high. Consider alcohol-free days to let your body recover.` });
+    return suggestions;
+  };
+  const suggestions = getSuggestions();
+
+  const prevDay = () => { const d = new Date(currentDate + 'T12:00:00'); d.setDate(d.getDate() - 1); setCurrentDate(dateKey(d)); };
+  const nextDay = () => { const d = new Date(currentDate + 'T12:00:00'); d.setDate(d.getDate() + 1); setCurrentDate(dateKey(d)); };
+
+  const addFood = (food, grams) => {
+    const totalPurines = Math.round(food.purines * grams / 100);
+    const entry = { id: Date.now().toString(), itemId: food.id, name: food.name, grams, totalPurines, purinesPer100g: food.purines, risk: food.risk, source: food.source || 'neutral', note: food.note, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+    setDayLog(currentDate, { foods: [...dayLog.foods, entry] });
+  };
+  const addDrink = (drink, qty) => {
+    const totalPurines = Math.round(drink.purines * qty);
+    const entry = { id: Date.now().toString(), itemId: drink.id, name: drink.name, qty, totalPurines, purinesPer100g: drink.purines, riskMultiplier: drink.riskMultiplier, risk: drink.risk, category: drink.category, note: drink.note, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+    setDayLog(currentDate, { drinks: [...dayLog.drinks, entry] });
+  };
+  const removeFood = (id) => setDayLog(currentDate, { foods: dayLog.foods.filter(f => f.id !== id) });
+  const removeDrink = (id) => setDayLog(currentDate, { drinks: dayLog.drinks.filter(d => d.id !== id) });
+  const setWater = (n) => setDayLog(currentDate, { water: n });
+
+  const toggleFavorite = (itemId) => {
+    setFavorites(prev => prev.includes(itemId) ? prev.filter(f => f !== itemId) : [...prev, itemId]);
+  };
+  const toggleFlare = () => {
+    setFlareDays(prev => prev.includes(currentDate) ? prev.filter(d => d !== currentDate) : [...prev, currentDate]);
+  };
+
+  // Budget bar based on ANIMAL purines (the ones that matter for gout)
+  const purinePercent = Math.min((dayAnimalPurines / settings.dailyLimit) * 100, 100);
+  const purineBarColor = purinePercent > 90 ? '#ef4444' : purinePercent > 60 ? '#eab308' : '#22c55e';
+
+  return (
+    <div className="app">
+      <div className="app-header">
+        <div className="flex items-center gap-3">
+          <span style={{ fontSize: 28 }}>🦶</span>
+          <span className="app-title">Dave's Gout Tracker</span>
+        </div>
+        <div className="date-nav">
+          <button onClick={prevDay}>&larr;</button>
+          <span className="date-display">{formatDate(currentDate)}</span>
+          <button onClick={nextDay}>&rarr;</button>
+          {currentDate !== today() && <button className="btn btn-xs btn-outline" onClick={() => setCurrentDate(today())}>Today</button>}
+        </div>
+      </div>
+
+      <nav className="nav">
+        {[['dashboard','Dashboard'],['log','Log Food'],['alcohol','Log Alcohol'],['lookup','Food Lookup'],['weekly','Weekly View'],['health','Health Info'],['settings','Settings']].map(([k,l]) => (
+          <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>
+        ))}
+      </nav>
+
+      {tab === 'dashboard' && <Dashboard {...{ dayTotalPurines, dayAnimalPurines, dayPlantPurines, dayFoodPurines, dayDrinkPurines, dayDrinkCount, dayWater, dayLog, purinePercent, purineBarColor, riskLevel, settings, suggestions, removeFood, removeDrink, setWater, flareDays, currentDate, toggleFlare, medChecks, setMedChecks, notes, setNotes, weekDates, getDayLog }} />}
+      {tab === 'log' && <LogFood {...{ addFood, favorites, toggleFavorite }} />}
+      {tab === 'alcohol' && <LogAlcohol {...{ addDrink, favorites, toggleFavorite }} />}
+      {tab === 'lookup' && <FoodLookup />}
+      {tab === 'weekly' && <WeeklyView {...{ weekDates, getDayLog, settings, flareDays, currentDate }} />}
+      {tab === 'health' && <HealthPanel {...{ uricAcidLog, setUricAcidLog }} />}
+      {tab === 'settings' && <SettingsPanel {...{ settings, setSettings }} />}
+    </div>
+  );
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function Dashboard({ dayTotalPurines, dayAnimalPurines, dayPlantPurines, dayFoodPurines, dayDrinkPurines, dayDrinkCount, dayWater, dayLog, purinePercent, purineBarColor, riskLevel, settings, suggestions, removeFood, removeDrink, setWater, flareDays, currentDate, toggleFlare, medChecks, setMedChecks, notes, setNotes, weekDates, getDayLog }) {
+  const riskClass = riskLevel === 'Low' ? 'risk-low' : riskLevel === 'Moderate' ? 'risk-moderate' : 'risk-high';
+  const isFlare = flareDays.includes(currentDate);
+  const [noteText, setNoteText] = useState(notes[currentDate] || '');
+  const medChecked = medChecks[currentDate] || false;
+
+  useEffect(() => { setNoteText(notes[currentDate] || ''); }, [currentDate, notes]);
+
+  return (
+    <div>
+      <div className="grid-2 mb-4">
+        <div className={`risk-box ${riskClass}`}>
+          <div style={{ fontSize: 13, marginBottom: 4, fontWeight: 500 }}>Flare Risk</div>
+          <div className="risk-label">{riskLevel}</div>
+          <div style={{ fontSize: 11, color: 'inherit', marginTop: 4, opacity: 0.8 }}>Based on animal purines & alcohol</div>
+          {isFlare && <div style={{ marginTop: 8 }}><span className="badge badge-red">FLARE DAY</span></div>}
+        </div>
+        <div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, marginBottom: 12 }}>
+            <div className="stat"><div className="stat-value" style={{ color: purineBarColor }}>{Math.round(dayAnimalPurines)}</div><div className="stat-label">Animal mg</div></div>
+            <div className="stat"><div className="stat-value" style={{ color: '#22c55e' }}>{Math.round(dayPlantPurines)}</div><div className="stat-label">Plant mg</div></div>
+            <div className="stat"><div className="stat-value" style={{ color: dayDrinkCount > 0 ? '#ef4444' : '#22c55e' }}>{dayDrinkCount}</div><div className="stat-label">Drinks</div></div>
+            <div className="stat"><div className="stat-value" style={{ color: dayWater >= 8 ? '#22c55e' : dayWater >= 4 ? '#eab308' : '#ef4444' }}>{dayWater}</div><div className="stat-label">Water</div></div>
+          </div>
+          <label>Animal Purine Budget: {Math.round(dayAnimalPurines)} / {settings.dailyLimit}mg <span style={{ color: '#22c55e', fontWeight: 400 }}>(plant purines: {Math.round(dayPlantPurines)}mg — not counted)</span></label>
+          <div className="progress-bar"><div className="progress-fill" style={{ width: purinePercent + '%', background: purineBarColor }}></div></div>
+        </div>
+      </div>
+
+      {/* Suggestions */}
+      {suggestions.length > 0 && (
+        <div className="card">
+          <h3>Smart Suggestions</h3>
+          {suggestions.map((s, i) => (
+            <div key={i} className={`tip ${s.type === 'danger' ? 'tip-red' : s.type === 'warning' ? 'tip-yellow' : s.type === 'info' ? 'tip-green' : ''}`}>
+              {s.text}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Today's Log */}
+      <div className="card">
+        <div className="flex justify-between items-center mb-3">
+          <h2>Today's Log</h2>
+          <div className="flex gap-2 flex-wrap">
+            <span className="badge badge-red">Animal: {Math.round(dayAnimalPurines)}mg</span>
+            <span className="badge badge-green">Plant: {Math.round(dayPlantPurines)}mg</span>
+            <span className="badge badge-purple">Alcohol: {Math.round(dayDrinkPurines)}mg</span>
+          </div>
+        </div>
+        {dayLog.foods.length === 0 && dayLog.drinks.length === 0 ? (
+          <p style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: 20 }}>No entries yet. Use the Log Food or Log Alcohol tabs to start tracking.</p>
+        ) : (
+          <div className="log-list">
+            {dayLog.foods.map(f => (
+              <div key={f.id} className="log-item" style={{ background: (f.source || 'neutral') === 'plant' ? '#f0fdf4' : '' }}>
+                <div>
+                  <strong>{f.name}</strong> <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>({f.grams}g)</span>
+                  {(f.source || 'neutral') === 'plant' && <span className="badge badge-green" style={{ marginLeft: 6, fontSize: 10 }}>Plant</span>}
+                  {(f.source || 'neutral') === 'animal' && <span className="badge badge-orange" style={{ marginLeft: 6, fontSize: 10 }}>Animal</span>}
+                  {f.note && <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{f.note}</div>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`badge badge-${riskColor(f.risk)}`}>{f.totalPurines}mg</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{f.time}</span>
+                  <button className="btn btn-xs btn-outline" onClick={() => removeFood(f.id)}>x</button>
+                </div>
+              </div>
+            ))}
+            {dayLog.drinks.map(d => (
+              <div key={d.id} className="log-item" style={{ background: '#faf5ff' }}>
+                <div>
+                  <strong>{d.name}</strong> <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>x{d.qty}</span>
+                  <span className="badge badge-purple" style={{ marginLeft: 6 }}>Alcohol</span>
+                  {d.note && <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{d.note}</div>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`badge badge-${riskColor(d.risk)}`}>{d.totalPurines}mg</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{d.time}</span>
+                  <button className="btn btn-xs btn-outline" onClick={() => removeDrink(d.id)}>x</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Water Tracker */}
+      <div className="card">
+        <h3>Water Intake ({dayWater} / {settings.waterGoal} glasses)</h3>
+        <div className="water-grid mt-2">
+          {Array.from({ length: settings.waterGoal }, (_, i) => (
+            <div key={i} className={`water-drop ${i < dayWater ? 'filled' : ''}`} onClick={() => setWater(i < dayWater ? i : i + 1)}>💧</div>
+          ))}
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid-2">
+        <div className="card">
+          <div className="checkbox-row">
+            <input type="checkbox" checked={medChecked} onChange={() => setMedChecks(prev => ({ ...prev, [currentDate]: !medChecked }))} />
+            <span style={{ fontWeight: 500 }}>Medication taken today</span>
+          </div>
+          <button className={`btn btn-sm ${isFlare ? 'btn-red' : 'btn-outline'}`} style={{ width: '100%', marginTop: 8 }} onClick={toggleFlare}>
+            {isFlare ? 'Unmark Flare Day' : 'Mark as Flare Day'}
+          </button>
+        </div>
+        <div className="card">
+          <label>Day Notes</label>
+          <textarea value={noteText} onChange={e => setNoteText(e.target.value)} onBlur={() => setNotes(prev => ({ ...prev, [currentDate]: noteText }))} placeholder="e.g. Had anchovies and two beers, woke up with joint pain..." />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// LOG FOOD
+// ============================================================
+function LogFood({ addFood, favorites, toggleFavorite }) {
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [grams, setGrams] = useState(100);
+  const [catFilter, setCatFilter] = useState('All');
+
+  const categories = ['All', ...new Set(FOOD_DB.map(f => f.category))];
+  const favFoods = FOOD_DB.filter(f => favorites.includes(f.id));
+
+  const filtered = FOOD_DB.filter(f => {
+    if (catFilter !== 'All' && f.category !== catFilter) return false;
+    if (search && !f.name.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  const handleAdd = () => {
+    if (!selected) return;
+    addFood(selected, grams);
+    setSelected(null);
+    setGrams(100);
+    setSearch('');
+  };
+
+  return (
+    <div>
+      {favFoods.length > 0 && (
+        <div className="card">
+          <h3>Favorites</h3>
+          <div className="flex gap-2 flex-wrap mt-2">
+            {favFoods.map(f => (
+              <button key={f.id} className="btn btn-sm btn-outline" onClick={() => { setSelected(f); setGrams(f.typicalServing || 100); }}>
+                {f.name} <span style={{ color: 'var(--text-secondary)' }}>({f.purines}mg)</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="card">
+        <h2>Log Food</h2>
+        <input placeholder="Search foods..." value={search} onChange={e => { setSearch(e.target.value); setSelected(null); }} className="mb-3" />
+        <div className="cat-tabs mb-3">
+          {categories.map(c => <button key={c} className={`cat-tab ${catFilter === c ? 'active' : ''}`} onClick={() => setCatFilter(c)}>{c}</button>)}
+        </div>
+        {!selected && (
+          <div className="search-results">
+            {filtered.slice(0, 30).map(f => (
+              <div key={f.id} className="search-result flex justify-between items-center" onClick={() => { setSelected(f); setGrams(f.typicalServing || 100); }}>
+                <div className="flex items-center gap-2">
+                  <button className="fav-btn" onClick={e => { e.stopPropagation(); toggleFavorite(f.id); }}>{favorites.includes(f.id) ? '★' : '☆'}</button>
+                  <div>
+                    <div style={{ fontWeight: 500 }}>{f.name} {f.source === 'plant' && <span className="badge badge-green" style={{ fontSize: 10 }}>Plant</span>}{f.source === 'animal' && <span className="badge badge-orange" style={{ fontSize: 10 }}>Animal</span>}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{f.category} &middot; {f.purines}mg per 100g{f.source === 'plant' ? ' (safe — plant purines)' : ''}</div>
+                  </div>
+                </div>
+                <span className={`badge badge-${riskColor(f.risk)}`}>{f.risk}</span>
+              </div>
+            ))}
+            {filtered.length === 0 && <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-secondary)' }}>No foods found</div>}
+          </div>
+        )}
+        {selected && (
+          <div style={{ background: 'var(--bg)', borderRadius: 8, padding: 16, marginTop: 8 }}>
+            <div className="flex justify-between items-center mb-2">
+              <div>
+                <strong>{selected.name}</strong>
+                <span className={`badge badge-${riskColor(selected.risk)}`} style={{ marginLeft: 8 }}>{selected.risk}</span>
+                {selected.source === 'plant' && <span className="badge badge-green" style={{ marginLeft: 4 }}>Plant — safe for gout</span>}
+                {selected.source === 'animal' && <span className="badge badge-orange" style={{ marginLeft: 4 }}>Animal source</span>}
+              </div>
+              <button className="btn btn-xs btn-outline" onClick={() => setSelected(null)}>Change</button>
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{selected.purines}mg purines per 100g{selected.typicalServing ? ` · typical serving ~${selected.typicalServing}g` : ''}</div>
+            {selected.source === 'plant' && selected.purines >= 50 && <div className="tip tip-green mt-2">Plant purines are safe — research shows vegetable and legume purines do not raise uric acid or trigger gout flares.</div>}
+            {selected.note && <div className={`tip ${selected.source === 'animal' ? 'tip-yellow' : 'tip-green'} mt-2`}>{selected.note}</div>}
+            <div className="grid-2 mt-3">
+              <div>
+                <label>Portion (grams)</label>
+                <input type="number" value={grams} onChange={e => setGrams(Math.max(0, parseInt(e.target.value) || 0))} />
+                <div className="flex gap-2 mt-2">
+                  {[selected.typicalServing, 50, 100, 150, 200, 300].filter((v, i, a) => v && a.indexOf(v) === i).sort((a,b) => a-b).map(g => <button key={g} className={`btn btn-xs ${grams === g ? 'btn-primary' : 'btn-outline'}`} onClick={() => setGrams(g)}>{g === selected.typicalServing ? `${g}g ✓` : `${g}g`}</button>)}
+                </div>
+              </div>
+              <div style={{ textAlign: 'center', paddingTop: 20 }}>
+                <div style={{ fontSize: 28, fontWeight: 700, color: selected.source === 'plant' ? '#22c55e' : purineColor(selected.purines * grams / 100, 400) }}>{Math.round(selected.purines * grams / 100)}mg</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{selected.source === 'plant' ? 'plant purines (safe)' : 'total purines'}</div>
+              </div>
+            </div>
+            <button className="btn btn-primary mt-3" style={{ width: '100%' }} onClick={handleAdd}>Add to Log</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function purineColor(val, limit) {
+  const pct = val / limit;
+  if (pct > 0.5) return '#ef4444';
+  if (pct > 0.25) return '#eab308';
+  return '#22c55e';
+}
+
+// ============================================================
+// LOG ALCOHOL
+// ============================================================
+function LogAlcohol({ addDrink, favorites, toggleFavorite }) {
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [qty, setQty] = useState(1);
+  const [catFilter, setCatFilter] = useState('All');
+
+  const categories = ['All', ...new Set(ALCOHOL_DB.map(d => d.category))];
+  const favDrinks = ALCOHOL_DB.filter(d => favorites.includes(d.id));
+
+  const filtered = ALCOHOL_DB.filter(d => {
+    if (catFilter !== 'All' && d.category !== catFilter) return false;
+    if (search && !d.name.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  const handleAdd = () => {
+    if (!selected) return;
+    addDrink(selected, qty);
+    setSelected(null);
+    setQty(1);
+    setSearch('');
+  };
+
+  return (
+    <div>
+      <div className="tip tip-red mb-4">
+        <strong>Reminder:</strong> All alcohol raises gout risk by inhibiting uric acid excretion, even spirits with zero purines. Beer is highest risk.
+      </div>
+      {favDrinks.length > 0 && (
+        <div className="card">
+          <h3>Favorites</h3>
+          <div className="flex gap-2 flex-wrap mt-2">
+            {favDrinks.map(d => (
+              <button key={d.id} className="btn btn-sm btn-outline" onClick={() => { setSelected(d); setQty(1); }}>{d.name}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="card">
+        <h2>Log Alcohol</h2>
+        <input placeholder="Search drinks..." value={search} onChange={e => { setSearch(e.target.value); setSelected(null); }} className="mb-3" />
+        <div className="cat-tabs mb-3">
+          {categories.map(c => <button key={c} className={`cat-tab ${catFilter === c ? 'active' : ''}`} onClick={() => setCatFilter(c)}>{c}</button>)}
+        </div>
+        {!selected && (
+          <div className="search-results">
+            {filtered.map(d => (
+              <div key={d.id} className="search-result flex justify-between items-center" onClick={() => { setSelected(d); setQty(1); }}>
+                <div className="flex items-center gap-2">
+                  <button className="fav-btn" onClick={e => { e.stopPropagation(); toggleFavorite(d.id); }}>{favorites.includes(d.id) ? '★' : '☆'}</button>
+                  <div>
+                    <div style={{ fontWeight: 500 }}>{d.name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{d.category} &middot; {d.purines}mg purines &middot; Risk: {d.riskMultiplier}x</div>
+                  </div>
+                </div>
+                <span className={`badge badge-${riskColor(d.risk)}`}>{d.risk}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {selected && (
+          <div style={{ background: '#faf5ff', borderRadius: 8, padding: 16, marginTop: 8 }}>
+            <div className="flex justify-between items-center mb-2">
+              <div><strong>{selected.name}</strong> <span className={`badge badge-${riskColor(selected.risk)}`} style={{ marginLeft: 8 }}>{selected.risk} risk</span></div>
+              <button className="btn btn-xs btn-outline" onClick={() => setSelected(null)}>Change</button>
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Purines: {selected.purines}mg per serving &middot; Risk multiplier: {selected.riskMultiplier}x</div>
+            {selected.note && <div className="tip tip-yellow mt-2">{selected.note}</div>}
+            <div className="grid-2 mt-3">
+              <div>
+                <label>Quantity</label>
+                <div className="flex gap-2 items-center mt-2">
+                  <button className="btn btn-sm btn-outline" onClick={() => setQty(Math.max(1, qty - 1))}>-</button>
+                  <span style={{ fontSize: 24, fontWeight: 700, minWidth: 40, textAlign: 'center' }}>{qty}</span>
+                  <button className="btn btn-sm btn-outline" onClick={() => setQty(qty + 1)}>+</button>
+                </div>
+              </div>
+              <div style={{ textAlign: 'center', paddingTop: 8 }}>
+                <div style={{ fontSize: 24, fontWeight: 700, color: '#8b5cf6' }}>{Math.round(selected.purines * qty)}mg</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>purines</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: '#ef4444', marginTop: 4 }}>Risk: {(selected.riskMultiplier * qty).toFixed(1)}x</div>
+              </div>
+            </div>
+            <button className="btn mt-3" style={{ width: '100%', background: '#8b5cf6', color: 'white' }} onClick={handleAdd}>Add to Log</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// FOOD LOOKUP
+// ============================================================
+function FoodLookup() {
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('name');
+  const allItems = [...FOOD_DB.map(f => ({ ...f, type: 'food' })), ...ALCOHOL_DB.map(d => ({ ...d, type: 'alcohol' }))];
+  const filtered = allItems.filter(f => !search || f.name.toLowerCase().includes(search.toLowerCase()));
+  const sorted = [...filtered].sort((a, b) => sortBy === 'purines' ? b.purines - a.purines : a.name.localeCompare(b.name));
+
+  return (
+    <div className="card">
+      <h2>Food & Drink Purine Database</h2>
+      <div className="grid-2 mb-3">
+        <input placeholder="Search all items..." value={search} onChange={e => setSearch(e.target.value)} />
+        <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
+          <option value="name">Sort by Name</option>
+          <option value="purines">Sort by Purines (High to Low)</option>
+        </select>
+      </div>
+      <div className="log-list" style={{ maxHeight: 500, overflowY: 'auto' }}>
+        {sorted.map(f => (
+          <div key={f.id} className="log-item">
+            <div>
+              <div style={{ fontWeight: 500 }}>{f.name} {f.type === 'alcohol' && <span className="badge badge-purple" style={{ marginLeft: 4 }}>Alcohol</span>}{f.source === 'animal' && <span className="badge badge-orange" style={{ marginLeft: 4 }}>Animal</span>}{f.source === 'plant' && <span className="badge badge-green" style={{ marginLeft: 4 }}>Plant</span>}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{f.category} &middot; per {f.unit || '100g'}{f.typicalServing ? ` · typical serving ~${f.typicalServing}g` : ''}</div>
+              {f.note && <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontStyle: 'italic' }}>{f.note}</div>}
+            </div>
+            <div className="flex items-center gap-2">
+              <strong>{f.purines}mg</strong>
+              <span className={`badge badge-${riskColor(f.risk)}`}>{f.risk}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8 }}>{sorted.length} items &middot; Purine values in mg per serving</div>
+    </div>
+  );
+}
+
+// ============================================================
+// WEEKLY VIEW
+// ============================================================
+function WeeklyView({ weekDates, getDayLog, settings, flareDays, currentDate }) {
+  const data = weekDates.map(d => {
+    const dl = getDayLog(d);
+    const foodP = dl.foods.reduce((s, f) => s + f.totalPurines, 0);
+    const drinkP = dl.drinks.reduce((s, dr) => s + dr.totalPurines, 0);
+    const drinks = dl.drinks.reduce((s, dr) => s + dr.qty, 0);
+    return { date: d, foodP, drinkP, total: foodP + drinkP, drinks, water: dl.water || 0, isFlare: flareDays.includes(d), isToday: d === currentDate };
+  });
+  const maxPurine = Math.max(settings.dailyLimit, ...data.map(d => d.total));
+  const weekTotal = data.reduce((s, d) => s + d.total, 0);
+  const weekDrinks = data.reduce((s, d) => s + d.drinks, 0);
+  const weekWater = data.reduce((s, d) => s + d.water, 0);
+
+  return (
+    <div>
+      <div className="grid-3 mb-4">
+        <div className="stat"><div className="stat-value">{Math.round(weekTotal)}</div><div className="stat-label">Weekly Purines (mg)</div></div>
+        <div className="stat"><div className="stat-value" style={{ color: weekDrinks > 7 ? '#ef4444' : weekDrinks > 3 ? '#eab308' : '#22c55e' }}>{weekDrinks}</div><div className="stat-label">Weekly Drinks</div></div>
+        <div className="stat"><div className="stat-value" style={{ color: '#3b82f6' }}>{weekWater}</div><div className="stat-label">Weekly Water (glasses)</div></div>
+      </div>
+
+      <div className="card">
+        <h2>Daily Purine Intake</h2>
+        <div className="week-bars">
+          {data.map(d => {
+            const h = maxPurine > 0 ? (d.total / maxPurine) * 100 : 0;
+            const color = d.total > settings.dailyLimit * 0.9 ? '#ef4444' : d.total > settings.dailyLimit * 0.6 ? '#eab308' : '#22c55e';
+            return (
+              <div key={d.date} className="week-bar-col">
+                <div className="week-bar-value" style={{ color }}>{d.total > 0 ? Math.round(d.total) : ''}</div>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', width: '100%' }}>
+                  <div className="week-bar" style={{ height: Math.max(h, 2) + '%', background: color }}></div>
+                </div>
+                {d.isFlare && <div className="flare-marker" title="Flare day"></div>}
+                <div className="week-day-label" style={{ fontWeight: d.isToday ? 700 : 400 }}>
+                  {new Date(d.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ borderTop: '2px dashed #e2e8f0', position: 'relative', marginTop: -1 }}>
+          <span style={{ position: 'absolute', right: 0, top: -10, fontSize: 11, color: 'var(--text-secondary)', background: 'var(--surface)', padding: '0 4px' }}>Limit: {settings.dailyLimit}mg</span>
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Alcohol by Day</h2>
+        <div className="week-bars" style={{ height: 80 }}>
+          {data.map(d => {
+            const maxD = Math.max(5, ...data.map(x => x.drinks));
+            const h = maxD > 0 ? (d.drinks / maxD) * 100 : 0;
+            return (
+              <div key={d.date} className="week-bar-col">
+                <div className="week-bar-value" style={{ color: '#8b5cf6' }}>{d.drinks > 0 ? d.drinks : ''}</div>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', width: '100%' }}>
+                  <div className="week-bar" style={{ height: Math.max(h, 2) + '%', background: '#8b5cf6' }}></div>
+                </div>
+                <div className="week-day-label" style={{ fontWeight: d.isToday ? 700 : 400 }}>
+                  {new Date(d.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Daily Breakdown</h2>
+        <div className="log-list">
+          {data.map(d => (
+            <div key={d.date} className="log-item" style={{ background: d.isToday ? 'var(--blue-bg)' : d.isFlare ? 'var(--red-bg)' : '' }}>
+              <div>
+                <strong>{formatDate(d.date)}</strong> {d.isToday && <span className="badge badge-blue">Today</span>} {d.isFlare && <span className="badge badge-red">Flare</span>}
+              </div>
+              <div className="flex gap-2 items-center">
+                <span style={{ fontSize: 13 }}>Food: {Math.round(d.foodP)}mg</span>
+                <span style={{ fontSize: 13, color: '#8b5cf6' }}>Alcohol: {Math.round(d.drinkP)}mg ({d.drinks} drinks)</span>
+                <span style={{ fontSize: 13, color: '#3b82f6' }}>Water: {d.water}</span>
+                <span className={`badge badge-${d.total > settings.dailyLimit * 0.9 ? 'red' : d.total > settings.dailyLimit * 0.6 ? 'yellow' : 'green'}`}>{Math.round(d.total)}mg</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// HEALTH PANEL
+// ============================================================
+function HealthPanel({ uricAcidLog, setUricAcidLog }) {
+  const [uaValue, setUaValue] = useState('');
+  const [uaDate, setUaDate] = useState(today());
+
+  const addUricAcid = () => {
+    const val = parseFloat(uaValue);
+    if (isNaN(val) || val <= 0) return;
+    setUricAcidLog(prev => [...prev, { date: uaDate, value: val, id: Date.now().toString() }].sort((a, b) => b.date.localeCompare(a.date)));
+    setUaValue('');
+  };
+
+  return (
+    <div>
+      <div className="card">
+        <h2>Gout Health Tips</h2>
+        <div className="flex-col gap-2 mt-3">
+          {HEALTH_TIPS.map((t, i) => (
+            <div key={i} className={`tip ${t.color}`}>
+              <span style={{ marginRight: 8 }}>{t.icon}</span>{t.text}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Uric Acid Log</h2>
+        <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>Track your blood test results over time. Target: below 6.0 mg/dL.</p>
+        <div className="flex gap-2 items-center mb-3" style={{ flexWrap: 'wrap' }}>
+          <input type="number" step="0.1" placeholder="mg/dL" value={uaValue} onChange={e => setUaValue(e.target.value)} style={{ width: 120 }} />
+          <input type="date" value={uaDate} onChange={e => setUaDate(e.target.value)} style={{ width: 160 }} />
+          <button className="btn btn-primary btn-sm" onClick={addUricAcid}>Add Result</button>
+        </div>
+        {uricAcidLog.length > 0 ? (
+          <div className="log-list">
+            {uricAcidLog.map(entry => (
+              <div key={entry.id} className="log-item">
+                <span>{formatDate(entry.date)}</span>
+                <div className="flex items-center gap-2">
+                  <strong style={{ color: entry.value > 6.8 ? '#ef4444' : entry.value > 6.0 ? '#eab308' : '#22c55e' }}>{entry.value} mg/dL</strong>
+                  <span className={`badge badge-${entry.value > 6.8 ? 'red' : entry.value > 6.0 ? 'yellow' : 'green'}`}>
+                    {entry.value > 6.8 ? 'High' : entry.value > 6.0 ? 'Borderline' : 'Target'}
+                  </span>
+                  <button className="btn btn-xs btn-outline" onClick={() => setUricAcidLog(prev => prev.filter(e => e.id !== entry.id))}>x</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: 16 }}>No results logged yet.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function SettingsPanel({ settings, setSettings }) {
+  const [showClear, setShowClear] = useState(false);
+
+  return (
+    <div>
+      <div className="card">
+        <h2>Settings</h2>
+        <div className="grid-2 mt-3">
+          <div>
+            <label>Daily Purine Limit (mg)</label>
+            <input type="number" value={settings.dailyLimit} onChange={e => setSettings(prev => ({ ...prev, dailyLimit: Math.max(100, parseInt(e.target.value) || 400) }))} />
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>Recommended: 400mg for active gout management</div>
+          </div>
+          <div>
+            <label>Daily Water Goal (glasses)</label>
+            <input type="number" value={settings.waterGoal} onChange={e => setSettings(prev => ({ ...prev, waterGoal: Math.max(1, parseInt(e.target.value) || 10) }))} />
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>Recommended: 8–12 glasses</div>
+          </div>
+        </div>
+      </div>
+      <div className="card">
+        <h2>Data Management</h2>
+        <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>All data is stored locally in your browser. Nothing is sent to any server.</p>
+        <button className="btn btn-outline" onClick={() => {
+          const data = {};
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith('gout_')) data[key] = localStorage.getItem(key);
+          }
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+          a.download = `gouttracker-backup-${today()}.json`; a.click();
+        }}>Export Data (JSON)</button>
+        <button className="btn btn-outline" style={{ marginLeft: 8 }} onClick={() => {
+          const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
+          input.onchange = (e) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              try {
+                const data = JSON.parse(ev.target.result);
+                Object.entries(data).forEach(([k, v]) => localStorage.setItem(k, v));
+                window.location.reload();
+              } catch { alert('Invalid backup file'); }
+            };
+            reader.readAsText(e.target.files[0]);
+          };
+          input.click();
+        }}>Import Data</button>
+        <div style={{ marginTop: 16 }}>
+          {!showClear ? (
+            <button className="btn btn-outline" style={{ color: '#ef4444', borderColor: '#ef4444' }} onClick={() => setShowClear(true)}>Clear All Data</button>
+          ) : (
+            <div className="flex gap-2 items-center">
+              <span style={{ color: '#ef4444', fontWeight: 500 }}>Are you sure? This cannot be undone.</span>
+              <button className="btn btn-red btn-sm" onClick={() => {
+                Object.keys(localStorage).filter(k => k.startsWith('gout_')).forEach(k => localStorage.removeItem(k));
+                window.location.reload();
+              }}>Yes, Clear Everything</button>
+              <button className="btn btn-outline btn-sm" onClick={() => setShowClear(false)}>Cancel</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
+</script>
+</body>
+</html>
